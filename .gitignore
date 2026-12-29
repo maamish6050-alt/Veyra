@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Production build output (built automatically by Cloudflare Pages)
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Cloudflare / Wrangler local cache
+.wrangler/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

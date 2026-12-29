@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEYRA — Open-World Fantasy Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Damage / Interaction Flash Vignette -->
+    <div id="screen-vignette"></div>
+    <div id="damage-flash"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen" class="overlay active">
+      <div class="loading-content">
+        <div class="crest-mark"></div>
+        <h1 class="brand-title">VEYRA</h1>
+        <p class="brand-subtitle">REALM OF GREENHOLLOW</p>
+        <div class="loading-bar-track">
+          <div id="loading-bar-fill"></div>
+        </div>
+        <p id="loading-status">Forging mountains, rivers, and valleys…</p>
+      </div>
+    </div>
+
+    <!-- Main Menu Overlay (live 3D world orbiting behind it!) -->
+    <div id="main-menu" class="overlay hidden">
+      <div class="menu-backdrop-gradient"></div>
+      <div class="menu-panel">
+        <div class="crest-mark small"></div>
+        <h1 class="menu-title">VEYRA</h1>
+        <p class="menu-tagline">OPEN-WORLD ADVENTURE &amp; SURVIVAL</p>
+        <div class="hero-select-wrap">
+          <span class="hero-select-label">CHOOSE HERO</span>
+          <div class="hero-select-row">
+            <button type="button" id="btn-hero-male" class="hero-pill active" data-gender="male">♂ Male Ranger</button>
+            <button type="button" id="btn-hero-female" class="hero-pill" data-gender="female">♀ Female Ranger</button>
+          </div>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-start" class="btn-primary">ENTER WORLD</button>
+          <button id="btn-continue" class="btn-secondary hidden">CONTINUE JOURNEY</button>
+          <button id="btn-menu-settings" class="btn-secondary">SETTINGS</button>
+          <button id="btn-menu-controls" class="btn-ghost">CONTROLS</button>
+        </div>
+        <p class="menu-footer">Greenhollow • Twin Falls • Crystal Cavern • Sunken Ruins</p>
+      </div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Compass & Clock -->
+      <div class="hud-top">
+        <div class="compass-bar">
+          <div id="compass-strip"></div>
+          <div class="compass-needle"></div>
+        </div>
+        <div class="world-clock-pill">
+          <span id="clock-icon">☀</span>
+          <span id="clock-text">Day 1 • 09:00</span>
+          <span class="clock-sep">|</span>
+          <span id="region-pill">Greenhollow</span>
+          <span class="clock-sep">|</span>
+          <span id="weather-pill">☀ Clear</span>
+        </div>
+      </div>
+
+      <!-- Region Discovery Banner -->
+      <div id="region-banner" class="hidden">
+        <div class="banner-rule"></div>
+        <div id="region-banner-sub">DISCOVERED REGION</div>
+        <div id="region-banner-title">GREENHOLLOW</div>
+        <div class="banner-rule"></div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast-container"></div>
+
+      <!-- Boss Health Bar -->
+      <div id="boss-hud" class="hidden">
+        <div id="boss-name">KHAR'VETH, RUINS WARDEN</div>
+        <div class="boss-bar-track">
+          <div id="boss-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Left: Vitals -->
+      <div class="hud-bottom-left">
+        <div class="vitals-card">
+          <div class="vital-row">
+            <span class="vital-label hp-lbl" title="Health">
+              <svg viewBox="0 0 24 24" class="ui-svg sm"><path fill="currentColor" d="M12 21s-7-4.5-9.2-9C1.1 8.4 3.4 4.5 7.4 4.5c2 0 3.7 1.1 4.6 2.7.9-1.6 2.6-2.7 4.6-2.7 4 0 6.3 3.9 4.6 7.5-2.2 4.5-9.2 9-9.2 9z"/></svg>
+            </span>
+            <div class="vital-track health">
+              <div id="hp-fill"></div>
+              <div class="vital-ticks"></div>
+            </div>
+            <span id="hp-text" class="vital-val">100</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label sp-lbl" title="Stamina / Energy">
+              <svg viewBox="0 0 24 24" class="ui-svg sm"><path fill="currentColor" d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+            </span>
+            <div class="vital-track stamina">
+              <div id="stamina-fill"></div>
+              <div class="vital-ticks"></div>
+            </div>
+            <span id="stamina-text" class="vital-val">220</span>
+          </div>
+        </div>
+        <div class="quick-stats">
+          <span class="stat-chip crystal" title="Aether Crystals">
+            <svg viewBox="0 0 24 24" class="ui-svg xs"><path fill="currentColor" d="M12 2l6 8-6 12L6 10l6-8z"/></svg>
+            <b id="crystal-count">0</b>
+          </span>
+          <span class="stat-chip gold" title="Gold Coins">
+            <svg viewBox="0 0 24 24" class="ui-svg xs"><circle cx="12" cy="12" r="8" fill="currentColor"/><circle cx="12" cy="12" r="5" fill="none" stroke="rgba(22,18,10,0.45)" stroke-width="1.8"/></svg>
+            <b id="gold-count">25</b>
+          </span>
+          <span class="stat-chip rune" title="Runes Awakened">
+            <svg viewBox="0 0 24 24" class="ui-svg xs"><path fill="currentColor" d="M12 2l2.6 6.8L22 12l-7.4 3.2L12 22l-2.6-6.8L2 12l7.4-3.2L12 2z"/></svg>
+            <b id="rune-count">0/3</b>
+          </span>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Mini-Radar & Key Hints -->
+      <div class="hud-bottom-right">
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="160" height="160"></canvas>
+          <span class="minimap-n">N</span>
+          <div class="minimap-ring"></div>
+        </div>
+        <div class="key-hints">
+          <span><b>E</b> Interact</span>
+          <span><b>X</b> Sword</span>
+          <span><b>Z</b> Bow</span>
+          <span><b>I</b> Bag</span>
+          <span><b>M</b> Map</span>
+        </div>
+      </div>
+
+      <!-- Active Quest Mini-Tracker -->
+      <div id="quest-tracker">
+        <div class="qt-heading"><span class="qt-diamond">◆</span> ACTIVE QUEST</div>
+        <div id="qt-title">Echoes of Aethelgard</div>
+        <div id="qt-obj">Speak with Elder Rowan in Greenhollow</div>
+      </div>
+
+      <!-- Interaction Prompt -->
+      <div id="interact-prompt" class="hidden">
+        <span class="prompt-key">E</span>
+        <span id="interact-label">Open Door</span>
+      </div>
+
+      <!-- Bottom Center: Active Stance + Combat Skill Bar -->
+      <div id="skill-bar-wrap">
+        <div id="weapon-stance" class="stance-pill unarmed">UNARMED • <b>X</b> Sword • <b>Z</b> Bow</div>
+        <div id="skill-bar">
+        <div class="skill-slot" id="sk-dash" title="Shadow Dash (1 / C)">
+          <span class="sk-key">1</span>
+          <svg viewBox="0 0 24 24" class="sk-svg"><path fill="currentColor" d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          <span class="sk-name">Dash</span>
+          <span class="sk-cd-text"></span>
+          <div class="sk-cd"></div>
+        </div>
+        <div class="skill-slot" id="sk-whirlwind" title="Whirlwind Arc (2 / R)">
+          <span class="sk-key">2</span>
+          <svg viewBox="0 0 24 24" class="sk-svg"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M12 4a8 8 0 0 1 7.6 5.5M20 12a8 8 0 0 1-5.5 7.6M12 20a8 8 0 0 1-7.6-5.5M4 12a8 8 0 0 1 5.5-7.6"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>
+          <span class="sk-name">Whirl</span>
+          <span class="sk-cd-text"></span>
+          <div class="sk-cd"></div>
+        </div>
+        <div class="skill-slot" id="sk-wave" title="Aether Wave (3 / V)">
+          <span class="sk-key">3</span>
+          <svg viewBox="0 0 24 24" class="sk-svg"><path fill="currentColor" d="M19 5c-4.5 0-9.8 2.8-12.5 8.2C4.9 16.4 4.5 19 4.5 19s2.7-.3 5.9-1.9C15.9 14.3 19 9.2 19 5zm-3.2 4.1c-1.4 2.4-3.7 4.7-6.5 6.2.8-2.8 3.2-5 6.5-6.2z"/></svg>
+          <span class="sk-name">Wave</span>
+          <span class="sk-cd-text"></span>
+          <div class="sk-cd"></div>
+        </div>
+        <div class="skill-slot" id="sk-heal" title="Sunleaf Mend (4 / H)">
+          <span class="sk-key">4</span>
+          <svg viewBox="0 0 24 24" class="sk-svg"><path fill="currentColor" d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z"/></svg>
+          <span class="sk-name">Mend</span>
+          <span class="sk-cd-text"></span>
+          <div class="sk-cd"></div>
+        </div>
+      </div>
+      </div>
+
+      <!-- Subtle Crosshair / Aim Dot -->
+      <div id="reticle"></div>
+
+      <!-- Toggleable F3 Performance & LOD Telemetry -->
+      <div id="perf-overlay" class="hidden"></div>
+
+      <!-- Pointer Lock Hint -->
+      <div id="pointer-hint" class="hidden">Click viewport to lock mouse look • Drag mouse to orbit • F3 Perf</div>
+    </div>
+
+    <!-- Smooth Sleep Until Morning Fade Transition -->
+    <div id="sleep-overlay" class="hidden">
+      <div class="sleep-text">
+        <div id="sleep-sub">RESTING PEACEFULLY</div>
+        <div id="sleep-title">Dawn breaks over Greenhollow…</div>
+      </div>
+    </div>
+
+    <!-- WebGL Context Lost Fallback -->
+    <div id="context-lost-banner" class="overlay hidden">
+      <div class="modal-card compact">
+        <h2 class="modal-title danger">GRAPHICS CONTEXT PAUSED</h2>
+        <p class="death-desc">Your GPU temporarily reset the WebGL renderer. Attempting automatic recovery…</p>
+      </div>
+    </div>
+
+    <!-- Dialogue Overlay -->
+    <div id="dialogue-overlay" class="hidden">
+      <div class="dialogue-box">
+        <div class="dialogue-header">
+          <span id="dialogue-speaker">Elder Rowan</span>
+          <span id="dialogue-role">Village Elder</span>
+        </div>
+        <p id="dialogue-text"></p>
+        <div id="dialogue-choices"></div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pause-menu" class="overlay hidden">
+      <div class="modal-card compact">
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="menu-actions">
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-pause-map" class="btn-secondary">WORLD MAP</button>
+          <button id="btn-pause-inv" class="btn-secondary">INVENTORY</button>
+          <button id="btn-pause-quests" class="btn-secondary">QUEST LOG</button>
+          <button id="btn-pause-settings" class="btn-secondary">SETTINGS</button>
+          <button id="btn-save-game" class="btn-ghost">SAVE PROGRESS</button>
+          <button id="btn-quit-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">SETTINGS</h2>
+          <button id="btn-close-settings" class="btn-icon">✕</button>
+        </div>
+        <div class="settings-grid">
+          <label class="setting-row">
+            <span>Graphics Quality</span>
+            <select id="opt-quality">
+              <option value="ultra">Ultra (2K Shadows, Full Reflector, Bloom)</option>
+              <option value="high" selected>High (Balanced Reflections &amp; FPS)</option>
+              <option value="low">Low (Max Performance)</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Mouse Sensitivity</span>
+            <input id="opt-sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+          </label>
+          <label class="setting-row">
+            <span>Ambient Audio Volume</span>
+            <input id="opt-volume" type="range" min="0" max="1" step="0.05" value="0.55" />
+          </label>
+          <label class="setting-row">
+            <span>Weather System</span>
+            <select id="opt-weather">
+              <option value="auto" selected>Dynamic Auto Weather</option>
+              <option value="clear">Clear Sunny</option>
+              <option value="cloudy">Overcast Clouds</option>
+              <option value="morning_fog">Morning Fog</option>
+              <option value="light_rain">Light Rain</option>
+              <option value="heavy_rain">Heavy Rain</option>
+              <option value="thunderstorm">Thunderstorm (Lightning)</option>
+              <option value="snow">Snowfall</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Day / Night Cycle</span>
+            <select id="opt-time-mode">
+              <option value="cycle">Dynamic Cycle</option>
+              <option value="morning">Morning Mist</option>
+              <option value="day">Midday Sun</option>
+              <option value="sunset">Golden Sunset</option>
+              <option value="night">Starlit Night</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Invert Camera Y</span>
+            <input id="opt-invert-y" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>Adaptive LOD Scaling (Auto FPS)</span>
+            <input id="opt-adaptive-lod" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Show FPS / LOD Telemetry (F3)</span>
+            <input id="opt-perf-hud" type="checkbox" />
+          </label>
+        </div>
+        <div class="modal-actions-bottom">
+          <button id="btn-apply-settings" class="btn-primary">DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls Modal -->
+    <div id="controls-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">CONTROLS</h2>
+          <button id="btn-close-controls" class="btn-icon">✕</button>
+        </div>
+        <div class="controls-list">
+          <div><kbd>W A S D</kbd><span>Move character</span></div>
+          <div><kbd>Mouse</kbd><span>Orbit camera (click viewport or drag)</span></div>
+          <div><kbd>Scroll</kbd><span>Zoom camera (zoom all in = FPP)</span></div>
+          <div><kbd>P / F5</kbd><span>Switch FPP / TPP Camera</span></div>
+          <div><kbd>Shift</kbd><span>Sprint (uses stamina)</span></div>
+          <div><kbd>Space</kbd><span>Jump</span></div>
+          <div><kbd>E</kbd><span>Interact (doors, NPCs, crystals, chests, anvil)</span></div>
+          <div><kbd>Left Click / F</kbd><span>Strike (Sword) / Shoot Arrow (Bow)</span></div>
+          <div><kbd>X</kbd><span>Draw / Sheathe Melee (Sword / Spear)</span></div>
+          <div><kbd>Z</kbd><span>Equip / Stow Ranged (Bow / Crossbow)</span></div>
+          <div><kbd>B</kbd><span>Open Armory Shop (when near Armory)</span></div>
+          <div><kbd>1 / C</kbd><span>Shadow Dash (Light Trail)</span></div>
+          <div><kbd>2 / R</kbd><span>Whirlwind Arc (360° Spin)</span></div>
+          <div><kbd>3 / V</kbd><span>Aether Wave (Energy Blade)</span></div>
+          <div><kbd>4 / H</kbd><span>Sunleaf Mend (Heal +45 HP)</span></div>
+          <div><kbd>I / Tab</kbd><span>Inventory &amp; items</span></div>
+          <div><kbd>M</kbd><span>World Map</span></div>
+          <div><kbd>J / Q</kbd><span>Quest Log</span></div>
+          <div><kbd>T</kbd><span>Toggle lantern torch light</span></div>
+          <div><kbd>Esc</kbd><span>Pause / close window</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AAA RPG Inventory Modal -->
+    <div id="inventory-modal" class="overlay hidden">
+      <div class="modal-card rpg-inv-card">
+        <div class="modal-header inv-header">
+          <div class="inv-title-group">
+            <h2 class="modal-title">SATCHEL &amp; GEAR</h2>
+            <span class="inv-sub">VEYRA ADVENTURER'S PACK</span>
+          </div>
+          <div class="inv-header-meta">
+            <span class="inv-pill gold-pill" title="Gold Coins">● <b id="inv-gold">25</b></span>
+            <span class="inv-pill cap-pill" id="inv-capacity">0 / 20</span>
+            <span class="inv-pill wt-pill" id="inv-weight">0.0 / 40 kg</span>
+            <button id="btn-close-inv" class="btn-icon" title="Close (I / Esc)">✕</button>
+          </div>
+        </div>
+
+        <div class="inv-tabs" id="inv-tabs">
+          <button class="inv-tab active" data-cat="all">ALL</button>
+          <button class="inv-tab" data-cat="consumable">CONSUMABLES</button>
+          <button class="inv-tab" data-cat="weapon">GEAR</button>
+          <button class="inv-tab" data-cat="material">MATERIALS</button>
+          <button class="inv-tab" data-cat="key">RELICS</button>
+        </div>
+
+        <div class="rpg-inv-layout">
+          <!-- Left: Character Paper-Doll Gear & Live Stats -->
+          <aside class="inv-gear-panel">
+            <div class="gear-hero-badge">
+              <div class="gear-crest">
+                <svg viewBox="0 0 24 24" class="gear-crest-svg"><path fill="currentColor" d="M12 2L4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 3.2l5 1.9v3.9c0 3.4-2.2 6.8-5 7.9-2.8-1.1-5-4.5-5-7.9V7.1l5-1.9z"/></svg>
+              </div>
+              <div>
+                <div class="gear-hero-name">WAYFARER</div>
+                <div class="gear-hero-rank" id="inv-rank">Scout of Greenhollow</div>
+              </div>
+            </div>
+
+            <div class="equip-grid" id="inv-equip-slots"></div>
+
+            <div class="inv-stats-box">
+              <div class="stat-line"><span>Health</span><b id="inv-hp">100/100</b></div>
+              <div class="stat-line"><span>Stamina</span><b id="inv-sp">220/220</b></div>
+              <div class="stat-line"><span>Attack</span><b id="inv-atk">24</b></div>
+              <div class="stat-line"><span>Defense</span><b id="inv-def">14</b></div>
+              <div class="stat-line"><span>Equipped</span><b id="inv-weapon">Wayfarer Blade</b></div>
+            </div>
+          </aside>
+
+          <!-- Center: Classic 5×4 RPG Slot Grid -->
+          <section class="inv-grid-wrap">
+            <div id="inventory-grid" class="inv-grid-rpg"></div>
+            <div class="inv-footer-hint">Click to inspect • Double-click consumables to use • <kbd class="mini-kbd">I</kbd> / <kbd class="mini-kbd">Esc</kbd> to close</div>
+          </section>
+
+          <!-- Right: Detailed Item Inspector -->
+          <aside class="inv-inspector" id="inv-inspector">
+            <div class="inspector-empty">Select an item to inspect its details.</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- World Map Modal -->
+    <div id="map-modal" class="overlay hidden">
+      <div class="modal-card map-card">
+        <div class="modal-header">
+          <h2 class="modal-title">WORLD OF VEYRA</h2>
+          <button id="btn-close-map" class="btn-icon">✕</button>
+        </div>
+        <div class="map-body">
+          <canvas id="worldmap-canvas" width="700" height="540"></canvas>
+          <div class="map-legend">
+            <h3>REGIONS</h3>
+            <ul id="map-region-list"></ul>
+            <div class="legend-keys">
+              <div><span class="dot player"></span> You</div>
+              <div><span class="dot town"></span> Greenhollow</div>
+              <div><span class="dot landmark"></span> Landmark</div>
+              <div><span class="dot rune"></span> Ancient Monolith</div>
+              <div><span class="dot boss"></span> Dangerous Habitat</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quest Log Modal -->
+    <div id="quest-modal" class="overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <h2 class="modal-title">QUEST JOURNAL</h2>
+          <button id="btn-close-quests" class="btn-icon">✕</button>
+        </div>
+        <div id="quest-list" class="quest-list"></div>
+      </div>
+    </div>
+
+    <!-- Ironvale Armory Weapons Shop Modal -->
+    <div id="shop-modal" class="overlay hidden">
+      <div class="modal-card rpg-shop-card">
+        <div class="modal-header inv-header">
+          <div class="inv-title-group">
+            <h2 class="modal-title">IRONVALE ARMORY</h2>
+            <span class="inv-sub">SWORDS • SPEARS • BOWS • CROSSBOWS</span>
+          </div>
+          <div class="inv-header-meta">
+            <span class="inv-pill gold">
+              <svg viewBox="0 0 24 24" class="ui-svg xs"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg>
+              <b id="shop-gold">85</b> Gold
+            </span>
+            <button id="btn-close-shop" class="btn-icon" title="Close (Esc)">✕</button>
+          </div>
+        </div>
+        <div class="inv-tabs" id="shop-tabs">
+          <button type="button" class="inv-tab active" data-kind="all">All Weapons</button>
+          <button type="button" class="inv-tab" data-kind="sword">Swords</button>
+          <button type="button" class="inv-tab" data-kind="spear">Spears</button>
+          <button type="button" class="inv-tab" data-kind="bow">Bows</button>
+          <button type="button" class="inv-tab" data-kind="crossbow">Crossbows</button>
+        </div>
+        <div id="shop-grid" class="shop-grid"></div>
+        <div class="inv-footer-hint">Buying auto-equips • Press <kbd class="mini-kbd">X</kbd> for Melee (Sword/Spear) • <kbd class="mini-kbd">Z</kbd> for Ranged (Bow/Crossbow) • <kbd class="mini-kbd">Esc</kbd> to close</div>
+      </div>
+    </div>
+
+    <!-- Death / Respawn Modal -->
+    <div id="death-modal" class="overlay hidden">
+      <div class="modal-card compact">
+        <h2 class="modal-title danger">FALLEN IN VEYRA</h2>
+        <p class="death-desc">Your journey fades beneath the peaks… awaken safely at Greenhollow Square.</p>
+        <button id="btn-respawn" class="btn-primary">AWAKEN IN GREENHOLLOW</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
