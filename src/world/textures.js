@@ -353,36 +353,51 @@ function makeSignTex(title, subtitle, bg = '#3a2b1e', fg = '#f4deb1') {
   return tex;
 }
 
-// Clock face texture for Greenhollow bell tower (ref 6!)
+// Clock face texture for Greenhollow bell tower (dial ONLY — real 3D hands animate live!)
 function makeClockFaceTex() {
   const c = makeCanvas(256);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#e7dcc5';
+  // Subtle aged parchment radial dial gradient
+  const grad = ctx.createRadialGradient(128, 128, 14, 128, 128, 124);
+  grad.addColorStop(0.0, '#f4ebd6');
+  grad.addColorStop(0.75, '#e7d9bc');
+  grad.addColorStop(1.0, '#cfc09c');
+  ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.arc(128, 128, 124, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#3f3428';
   ctx.lineWidth = 10;
   ctx.stroke();
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-    ctx.lineWidth = i % 3 === 0 ? 7 : 3;
+  ctx.strokeStyle = '#9e7d3b';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(128, 128, 113, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(128, 128, 86, 0, Math.PI * 2);
+  ctx.stroke();
+  // 60 fine minute ticks
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+    const isHour = i % 5 === 0;
+    ctx.strokeStyle = isHour ? '#241e18' : '#6c5d49';
+    ctx.lineWidth = i % 15 === 0 ? 7 : isHour ? 4.5 : 1.5;
+    const rIn = isHour ? 90 : 103;
     ctx.beginPath();
-    ctx.moveTo(128 + Math.cos(a) * 90, 128 + Math.sin(a) * 90);
+    ctx.moveTo(128 + Math.cos(a) * rIn, 128 + Math.sin(a) * rIn);
     ctx.lineTo(128 + Math.cos(a) * 110, 128 + Math.sin(a) * 110);
     ctx.stroke();
   }
-  ctx.strokeStyle = '#241e18';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(128, 128);
-  ctx.lineTo(128, 62);
-  ctx.stroke();
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(128, 128);
-  ctx.lineTo(182, 114);
-  ctx.stroke();
+  const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  ctx.fillStyle = '#241d15';
+  ctx.font = 'bold 17px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    ctx.fillText(numerals[i], 128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

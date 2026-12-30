@@ -584,14 +584,58 @@ export function buildGreenhollowTown(textures, collisions, interactions, lightPo
   tSpire.castShadow = true;
   towerG.add(bellCap, bBeam, tSpire);
 
-  // Clock faces on front & back stone facades
-  const clockMat = new THREE.MeshStandardMaterial({ map: textures.clockFace, roughness: 0.4 });
-  const cF = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), clockMat);
-  cF.position.set(0, 9.6, 2.94);
-  const cB = cF.clone();
-  cB.position.z = -2.94;
-  cB.rotation.y = Math.PI;
-  towerG.add(cF, cB);
+  // Working 3D Clock faces on front & back stone facades (live hour + minute hands!)
+  const clockMat = new THREE.MeshStandardMaterial({ map: textures.clockFace, roughness: 0.42 });
+  const clockBezelMat = new THREE.MeshStandardMaterial({ color: '#9f7d3a', roughness: 0.36, metalness: 0.8 });
+  const clockHandMat = new THREE.MeshStandardMaterial({ color: '#1b1611', roughness: 0.42, metalness: 0.72 });
+  const clockHands = [];
+  const makeWorkingClockFace = (zPos, rotY) => {
+    const cg = new THREE.Group();
+    cg.position.set(0, 9.6, zPos);
+    cg.rotation.y = rotY;
+    cg.userData.dynamic = true;
+
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(1.15, 24), clockMat);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.065, 8, 28), clockBezelMat);
+    bezel.position.z = 0.02;
+
+    const hourPivot = new THREE.Group();
+    hourPivot.position.z = 0.055;
+    hourPivot.userData.dynamic = true;
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.62, 0.03), clockHandMat);
+    hBar.position.y = 0.27;
+    const hTip = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.16, 4), clockHandMat);
+    hTip.position.y = 0.63;
+    hTip.rotation.y = Math.PI / 4;
+    hourPivot.add(hBar, hTip);
+
+    const minPivot = new THREE.Group();
+    minPivot.position.z = 0.085;
+    minPivot.userData.dynamic = true;
+    const mBar = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.90, 0.025), clockHandMat);
+    mBar.position.y = 0.41;
+    const mTip = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.14, 4), clockHandMat);
+    mTip.position.y = 0.90;
+    mTip.rotation.y = Math.PI / 4;
+    minPivot.add(mBar, mTip);
+
+    const secPivot = new THREE.Group();
+    secPivot.position.z = 0.105;
+    secPivot.userData.dynamic = true;
+    const sBar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.96, 0.015), clockBezelMat);
+    sBar.position.y = 0.42;
+    secPivot.add(sBar);
+
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.09, 10), clockBezelMat);
+    pin.rotation.x = Math.PI / 2;
+    pin.position.z = 0.08;
+
+    cg.add(dial, bezel, hourPivot, minPivot, secPivot, pin);
+    towerG.add(cg);
+    clockHands.push({ hourPivot, minPivot, secPivot });
+  };
+  makeWorkingClockFace(2.94, 0);
+  makeWorkingClockFace(-2.94, Math.PI);
 
   // Warm beacon lantern at the belfry lookout deck
   if (lightPool) {
@@ -1426,8 +1470,20 @@ export function buildGreenhollowTown(textures, collisions, interactions, lightPo
       mats.timberDark.roughness = 0.88 - wet * 0.36;
       mats.timberDark.clearcoat = wet * 0.58;
     },
-    update(time, dt, skyState, camPos, interiorDist = 66) {
+    update(time, dt, skyState, camPos, interiorDist = 38, gameHour = null) {
       smokeUniforms.uTime.value = time;
+      // Live Clock Tower hands synced smoothly to the in-game day/night hour (clockwise from both sides!)
+      const hVal = gameHour != null ? gameHour : 9.0;
+      const hr12 = ((hVal % 12) + 12) % 12;
+      const minVal = (hVal - Math.floor(hVal)) * 60;
+      const hourAngle = -(hr12 / 12) * Math.PI * 2;
+      const minAngle = -(minVal / 60) * Math.PI * 2;
+      const secAngle = -((time % 60) / 60) * Math.PI * 2;
+      for (let i = 0; i < clockHands.length; i++) {
+        clockHands[i].hourPivot.rotation.z = hourAngle;
+        clockHands[i].minPivot.rotation.z = minAngle;
+        clockHands[i].secPivot.rotation.z = secAngle;
+      }
       // Animate swinging doors
       for (let i = 0; i < doorsList.length; i++) doorsList[i].update(dt);
       // Spin waterwheel steadily!

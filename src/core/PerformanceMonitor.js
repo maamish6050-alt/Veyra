@@ -26,17 +26,17 @@ export class PerformanceMonitor {
 
   setBaseQuality(q, dpr = window.devicePixelRatio || 1) {
     if (q === 'ultra') {
-      this.maxPR = Math.min(dpr, 1.5);
-      this.minPR = 0.95;
+      this.maxPR = Math.min(dpr, 1.35);
+      this.minPR = 0.85;
       this.scaleLevel = 1.0;
     } else if (q === 'high') {
-      this.maxPR = Math.min(dpr, 1.25);
-      this.minPR = 0.78;
-      this.scaleLevel = 0.94;
+      this.maxPR = Math.min(dpr, 1.0);
+      this.minPR = 0.72;
+      this.scaleLevel = 0.92;
     } else {
-      this.maxPR = 0.85;
-      this.minPR = 0.65;
-      this.scaleLevel = 0.62;
+      this.maxPR = 0.78;
+      this.minPR = 0.58;
+      this.scaleLevel = 0.58;
     }
     this.currentPR = this.maxPR;
     this.lowStreak = 0;

@@ -223,7 +223,7 @@ export class Game {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5)),
+      new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.35)), Math.max(1, Math.floor(window.innerHeight * 0.35))),
       0.17,
       0.42,
       1.15
@@ -242,6 +242,7 @@ export class Game {
 
     await this._yieldFrame(44, 'Sculpting mountains, valleys & riverbeds…');
     this.terrain = createTerrain(this.textures);
+    this.terrain.setQuality(this.quality);
     this.scene.add(this.terrain.mesh);
     this.ui.setTerrainMapSource(this.terrain.macroCanvas);
 
@@ -411,6 +412,7 @@ export class Game {
     this.quality = q === 'medium' ? 'high' : q;
     this.perf.setBaseQuality(this.quality);
     this._applyDynamicScale(this.perf.currentPR, this.perf.scaleLevel);
+    this.terrain.setQuality(this.quality);
     this.sky.setQuality(this.quality);
     this.water.setQuality(this.quality);
     this.weather.setQuality(this.quality);
@@ -523,7 +525,7 @@ export class Game {
       this.sky.update(this.state.hour, this.elapsed, this.camera.position, this.weather.state, false);
       this.water.update(this.elapsed, dt, this.sky.state, this.weather.state.rainIntensity, this.camera.position);
       this.vegetation.update(this.elapsed, this.camera, this.weather.state.windStrength);
-      this.town.update(this.elapsed, dt, this.sky.state, this.camera.position, 82);
+      this.town.update(this.elapsed, dt, this.sky.state, this.camera.position, 44, this.state.hour);
       this.landmarks.update(this.elapsed, this.camera.position);
       this.castle.update(this.elapsed, dt, this.camera);
       this.lightPool.update(this.camera.position, this.elapsed, this.sky.state.lanternGlow);
@@ -554,8 +556,8 @@ export class Game {
         this.castle.setWetness(wet);
       }
 
-      const interiorDist = this.quality === 'ultra' ? 86 : this.quality === 'high' ? 62 : 34;
-      this.town.update(this.elapsed, dt, this.sky.state, this.camera.position, interiorDist * this.perf.scaleLevel);
+      const interiorDist = this.quality === 'ultra' ? 48 : this.quality === 'high' ? 34 : 22;
+      this.town.update(this.elapsed, dt, this.sky.state, this.camera.position, interiorDist * this.perf.scaleLevel, this.state.hour);
       this.landmarks.update(this.elapsed, this.camera.position);
       this.castle.update(this.elapsed, dt, this.camera);
       this.lightPool.update(this.player.position, this.elapsed, this.sky.state.lanternGlow);
@@ -669,8 +671,9 @@ export class Game {
       );
     }
 
-    // Update shadow map every 2nd frame (instant ~50% shadow pass savings with zero visible lag!)
-    if (this.renderer.shadowMap.enabled && ((this._shadowFrame++ & 1) === 0)) {
+    // Update shadow map every 3rd frame on High, 4th on Ultra (massive shadow pass savings with zero visible lag!)
+    const shadowInterval = this.quality === 'ultra' ? 4 : 3;
+    if (this.renderer.shadowMap.enabled && ((this._shadowFrame++ % shadowInterval) === 0)) {
       this.renderer.shadowMap.needsUpdate = true;
     }
     // Sync cinematic Color Grading pass to live weather & lightning
@@ -684,9 +687,9 @@ export class Game {
     // ULTRA always runs Bloom + Color Grade; HIGH runs it smoothly with smart FPS hysteresis; LOW renders direct!
     if (this.quality === 'ultra') {
       this._bloomActive = true;
-    } else if (this.quality === 'high' && this.perf.scaleLevel >= 0.9) {
-      if (!this._bloomActive && this.perf.fps >= 50) this._bloomActive = true;
-      else if (this._bloomActive && this.perf.fps < 38) this._bloomActive = false;
+    } else if (this.quality === 'high' && this.perf.scaleLevel >= 0.88) {
+      if (!this._bloomActive && this.perf.fps >= 46) this._bloomActive = true;
+      else if (this._bloomActive && this.perf.fps < 35) this._bloomActive = false;
     } else {
       this._bloomActive = false;
     }

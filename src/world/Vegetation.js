@@ -245,10 +245,10 @@ export function createVegetationSystem(textures, collisions, quality = 'high') {
   function recomputeDistances() {
     const base =
       config.quality === 'ultra'
-        ? { l0: 210, l1: 560, g: 175, f: 125, r: 205, sh: true }
+        ? { l0: 162, l1: 480, g: 118, f: 96, r: 160, sh: true }
         : config.quality === 'high'
-          ? { l0: 148, l1: 405, g: 122, f: 92, r: 145, sh: true }
-          : { l0: 76, l1: 235, g: 62, f: 36, r: 76, sh: false };
+          ? { l0: 108, l1: 360, g: 78, f: 68, r: 112, sh: true }
+          : { l0: 56, l1: 210, g: 42, f: 24, r: 58, sh: false };
     const s = clamp(config.lodScale, 0.52, 1.0);
     config.lod0Dist = base.l0 * s;
     config.lod1Dist = base.l1 * (0.72 + s * 0.28);
@@ -256,8 +256,8 @@ export function createVegetationSystem(textures, collisions, quality = 'high') {
     config.flowerDist = base.f * s;
     config.rockLod0Dist = base.r * s;
     config.enableShadows = base.sh && s > 0.6;
-    uGrassFadeStart.value = Math.max(18, config.grassDist * 0.68);
-    uGrassFadeEnd.value = Math.max(24, config.grassDist);
+    uGrassFadeStart.value = Math.max(14, config.grassDist * 0.66);
+    uGrassFadeEnd.value = Math.max(20, config.grassDist);
   }
   recomputeDistances();
 
@@ -629,7 +629,7 @@ export function createVegetationSystem(textures, collisions, quality = 'high') {
     const radius = Math.hypot(GRASS_CHUNK * 0.55, (b.maxY - b.minY) * 0.5 + 4);
     m.visible = false;
     group.add(m);
-    grassChunks.push({ mesh: m, center, radius, sphere: new THREE.Sphere(center, radius) });
+    grassChunks.push({ mesh: m, fullCount: m.count, center, radius, sphere: new THREE.Sphere(center, radius) });
   }
 
   // --- 3. Chunked 2-Tier Boulder LOD ---
@@ -964,7 +964,7 @@ export function createVegetationSystem(textures, collisions, quality = 'high') {
       ch.lod1Grp.visible = tier === 1;
       ch.lod2Grp.visible = tier === 2;
       if (tier === 0) {
-        const cast = config.enableShadows && d < 52;
+        const cast = config.enableShadows && d < 40;
         for (let s = 0; s < ch.shadowMeshes.length; s++) ch.shadowMeshes[s].castShadow = cast;
         l0++;
       } else if (tier === 1) l1++;
@@ -972,12 +972,16 @@ export function createVegetationSystem(textures, collisions, quality = 'high') {
     }
 
     const gMax = config.grassDist;
+    const gRatio = config.quality === 'ultra' ? 1.0 : config.quality === 'high' ? 0.72 : 0.42;
     for (let i = 0; i < grassChunks.length; i++) {
       const gc = grassChunks[i];
       const d = Math.max(0, camera.position.distanceTo(gc.center) - GRASS_CHUNK * 0.48);
       const vis = gMax > 10 && d < gMax && _frustum.intersectsSphere(gc.sphere);
       gc.mesh.visible = vis;
-      if (vis) gVis++;
+      if (vis) {
+        gc.mesh.count = Math.max(1, Math.ceil(gc.fullCount * gRatio));
+        gVis++;
+      }
     }
 
     for (let i = 0; i < rockChunks.length; i++) {

@@ -396,7 +396,7 @@ export function createWaterSystem(textures) {
     group,
     uniforms,
     setQuality(q) {
-      const target = q === 'ultra' ? 512 : q === 'high' ? 256 : 0;
+      const target = q === 'ultra' ? 384 : q === 'high' ? 192 : 0;
       if (target !== currentReflectorSize || (!planarReflector && target > 0)) {
         createPlanarReflector(target);
       }
@@ -411,10 +411,10 @@ export function createWaterSystem(textures) {
       uniforms.uFogColor.value.copy(skyState.fogColor);
       uniforms.uFogDensity.value = skyState.fogDensity;
       cavPoolMat.emissiveIntensity = 0.72 + Math.sin(time * 1.8) * 0.22;
-      // Smart distance culling on planar Reflector: skip double-rendering entire scene when far from water!
+      // Tight culling on planar Reflector: skip double-rendering entire scene when inside town/castle/far from water!
       if (planarReflector && focusPos) {
         const dx = Math.abs(focusPos.x - 12);
-        const nearWater = dx < 285 && focusPos.z > -620 && focusPos.z < 810;
+        const nearWater = dx < 155 && focusPos.z > -600 && focusPos.z < 790;
         planarReflector.visible = nearWater;
       }
     }

@@ -34,14 +34,14 @@ const VILLAGER_SPECS = [
     id: 'guard',
     model: 'npc_guard',
     dialogueKey: 'guard',
-    waypoints: [[-18.0, 44.0], [-28.0, 36.0], [-12.0, 26.0], [-18.0, 46.0]],
+    waypoints: [[-18.0, 44.0], [-28.0, 36.0], [-19.5, 22.0], [-18.0, 46.0]],
     speed: 1.9
   },
   {
     id: 'farmer',
     model: 'npc_farmer',
     dialogueKey: 'farmer',
-    waypoints: [[74.0, 16.0], [64.0, 10.0], [58.0, 24.0], [78.0, 8.0]],
+    waypoints: [[64.0, 14.0], [58.0, 22.0], [64.0, 28.0], [64.0, 6.0]],
     speed: 1.85
   },
   {
@@ -66,14 +66,14 @@ const VILLAGER_SPECS = [
     speed: 1.68
   },
   // 8 UNIQUE Greenhollow townsfolk (zero duplicate twin clones!)
-  { id: 't_woodcutter', model: 'npc_woodcutter', dialogueKey: 'townsfolk_miller', waypoints: [[42, -20], [32, -16], [42, -46], [46, -28]], speed: 1.85 },
-  { id: 't_weaver', model: 'npc_weaver_f', dialogueKey: 'townsfolk_weaver', waypoints: [[-6, 6], [6, 4], [10, -4], [-8, -6]], speed: 1.75 },
+  { id: 't_woodcutter', model: 'npc_woodcutter', dialogueKey: 'townsfolk_miller', waypoints: [[42, -20], [32, -16], [42, -46], [41, -30]], speed: 1.85 },
+  { id: 't_weaver', model: 'npc_weaver_f', dialogueKey: 'townsfolk_weaver', waypoints: [[-6, 6], [6, 4], [10, -4], [0, -7.5], [-6.5, -5.5]], speed: 1.75 },
   { id: 't_courier', model: 'npc_courier', dialogueKey: 'townsfolk_miller', waypoints: [[-36, 0], [-62, 0], [-88, -2], [-18, 0]], speed: 2.35 },
   { id: 't_herbalist', model: 'npc_herbalist', dialogueKey: 'townsfolk_weaver', waypoints: [[-10, -48], [-16, -64], [-4, -36], [-20, -42]], speed: 1.7 },
   { id: 't_watch_south', model: 'npc_watchman', dialogueKey: 'guard', waypoints: [[-36, 36], [-72, 36], [-28, 36], [-18, 44]], speed: 1.95 },
-  { id: 't_stablehand', model: 'npc_stablehand', dialogueKey: 'townsfolk_miller', waypoints: [[-104, 18], [-108, 4], [-116, -24], [-96, 12]], speed: 1.9 },
+  { id: 't_stablehand', model: 'npc_stablehand', dialogueKey: 'townsfolk_miller', waypoints: [[-98, 18], [-88, 6], [-88, -16], [-94, 12]], speed: 1.9 },
   { id: 't_baker_help', model: 'npc_baker_girl', dialogueKey: 'townsfolk_weaver', waypoints: [[24, 52], [48, 30], [20, 42], [12, 48]], speed: 1.72 },
-  { id: 't_scholar', model: 'npc_lorekeeper', dialogueKey: 'townsfolk_miller', waypoints: [[6, -18], [0, -10], [-14, -14], [12, -12]], speed: 1.4 },
+  { id: 't_scholar', model: 'npc_lorekeeper', dialogueKey: 'townsfolk_miller', waypoints: [[6, -15], [4, -9], [-1, -7.5], [-12, -13], [-4, -15], [12, -11]], speed: 1.4 },
   // 4 BRAND-NEW UNIQUE NPCs living in the 4 distinct houses!
   { id: 'astra_starweaver', model: 'npc_scholar', dialogueKey: 'scholar_astra', waypoints: [[16.0, -58.0], [10.0, -48.0], [4.0, -28.0], [14.0, -56.0]], speed: 1.58 },
   { id: 'cedric_goldthread', model: 'npc_tailor', dialogueKey: 'tailor_cedric', waypoints: [[36.0, 48.0], [26.0, 38.0], [18.0, 26.0], [34.0, 46.0]], speed: 1.65 },
@@ -82,11 +82,11 @@ const VILLAGER_SPECS = [
   // 8 NEW ROYAL DISTRICT RESIDENTS populating the houses around Highspire Citadel!
   { id: 'r_noble_east', model: 'npc_royal_noble', dialogueKey: 'royal_resident', waypoints: [[148, -105], [148, -90], [142, -72], [148, -105]], speed: 1.5 },
   { id: 'r_lady_rose', model: 'npc_royal_lady', dialogueKey: 'royal_resident', waypoints: [[142, -138], [132, -148], [118, -148], [142, -138]], speed: 1.48 },
-  { id: 'r_guard_front', model: 'npc_royal_guard', dialogueKey: 'royal_guard_dlg', waypoints: [[88, -80], [96, -86], [102, -72], [88, -80]], speed: 1.72 },
+  { id: 'r_guard_front', model: 'npc_royal_guard', dialogueKey: 'royal_guard_dlg', waypoints: [[84.5, -88.0], [89.2, -81.4], [95.3, -76.2], [89.2, -81.4]], speed: 1.65 },
   { id: 'r_guard_north', model: 'npc_royal_guard', dialogueKey: 'royal_guard_dlg', waypoints: [[102, -150], [122, -148], [140, -144], [102, -150]], speed: 1.68 },
   { id: 'r_gardener', model: 'npc_gardener', dialogueKey: 'royal_resident', waypoints: [[176, -84], [180, -104], [174, -122], [176, -84]], speed: 1.52 },
   { id: 'r_lady_west', model: 'npc_royal_lady', dialogueKey: 'royal_resident', waypoints: [[72, -108], [72, -124], [86, -138], [72, -108]], speed: 1.45 },
-  { id: 'r_noble_south', model: 'npc_royal_noble', dialogueKey: 'royal_resident', waypoints: [[126, -64], [142, -62], [150, -52], [126, -64]], speed: 1.55 },
+  { id: 'r_noble_south', model: 'npc_royal_noble', dialogueKey: 'royal_resident', waypoints: [[126, -64], [134, -68], [148, -63], [134, -68]], speed: 1.55 },
   { id: 'r_gardener_orch', model: 'npc_gardener', dialogueKey: 'royal_resident', waypoints: [[154, -162], [146, -168], [164, -160], [154, -162]], speed: 1.5 },
   // Master Armorer standing right outside Ironvale Armory Weapon Shop (-10, 28) facing square!
   { id: 'armorer_varek', model: 'npc_armorer', dialogueKey: 'armorer_varek', waypoints: [[-10.0, 21.0], [-7.8, 21.2], [-12.2, 21.2], [-10.0, 21.0]], speed: 1.25 }

@@ -299,6 +299,11 @@ export function createTerrain(textures) {
 
   // Bind verified PBR textures directly (albedo = SRGB, normal = NoColorSpace; total WebGL samplers = 12 <= 16!)
   const uWetness = { value: 0.0 };
+  const uDetailNear = { value: 90.0 };
+  const uDetailFar = { value: 180.0 };
+  const uRockNear = { value: 220.0 };
+  const uRockFar = { value: 440.0 };
+  const uDetailTier = { value: 1.0 }; // 0 = low fast-path, 1 = high balanced, 2 = ultra full
   const mat = new THREE.MeshStandardMaterial({
     map: macroTex,
     roughness: 0.9,
@@ -307,6 +312,11 @@ export function createTerrain(textures) {
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uWetness = uWetness;
+    shader.uniforms.uDetailNear = uDetailNear;
+    shader.uniforms.uDetailFar = uDetailFar;
+    shader.uniforms.uRockNear = uRockNear;
+    shader.uniforms.uRockFar = uRockFar;
+    shader.uniforms.uDetailTier = uDetailTier;
     shader.uniforms.uSplatMap = { value: splatTex };
     shader.uniforms.uSplatHalf = { value: SPLAT_HALF };
     shader.uniforms.uWaterLevel = { value: WATER_LEVEL };
@@ -346,6 +356,11 @@ export function createTerrain(textures) {
         '#include <common>',
         `#include <common>
          uniform float uWetness;
+         uniform float uDetailNear;
+         uniform float uDetailFar;
+         uniform float uRockNear;
+         uniform float uRockFar;
+         uniform float uDetailTier;
          uniform float uSplatHalf;
          uniform float uWaterLevel;
          uniform float uPlazaRadius;
@@ -388,18 +403,18 @@ export function createTerrain(textures) {
          vec3 wN = normalize(vWorldNormT);
          vec2 wp = vWorldPosT.xz;
          float tCamDist = distance(vWorldPosT, cameraPosition);
-         float detailFade = 1.0 - smoothstep(130.0, 320.0, tCamDist);
-         // High-quality triplanar cliff rock fades smoothly from 340m -> 680m into low-cost distant mountain LOD!
-         float rockHighFade = 1.0 - smoothstep(340.0, 680.0, tCamDist);
+         float detailFade = 1.0 - smoothstep(uDetailNear, uDetailFar, tCamDist);
+         // High-quality triplanar cliff rock fades smoothly into low-cost distant mountain LOD!
+         float rockHighFade = uDetailTier > 0.5 ? (1.0 - smoothstep(uRockNear, uRockFar, tCamDist)) : 0.0;
 
          // World-space anti-tiling rotated UV matrix (~37 deg breaks visible repetition!)
          mat2 rot37 = mat2(0.7986, -0.6018, 0.6018, 0.7986);
          vec2 wpRot = rot37 * wp;
 
-         // Multi-octave organic breakup noise
-         float nBroad = tFbm(wp * 0.022);
+         // Multi-octave organic breakup noise (single fast octave on LOW mode!)
+         float nBroad = uDetailTier > 0.5 ? tFbm(wp * 0.022) : tNoise(wp * 0.022);
          float nMid = tNoise(wp * 0.085);
-         float nEdge = tNoise(wp * 0.34);
+         float nEdge = uDetailTier > 0.5 ? tNoise(wp * 0.34) : nMid;
          float nMtn = tNoise(wp * 0.0085);
 
          // Sample focused 1024x1024 splat map (smooth 40m feather inside [-uSplatHalf, +uSplatHalf])
@@ -461,10 +476,16 @@ export function createTerrain(textures) {
            float gRough = 0.84;
            if (detailFade > 0.005) {
              vec2 gUvA = wp * 0.27;
-             vec2 gUvB = wpRot * 0.088 + vec2(3.7, -2.1);
              vec3 gA = texture2D(uGrassMap, gUvA).rgb;
-             vec3 gB = texture2D(uGrassMap, gUvB).rgb;
-             vec3 gColRaw = mix(gA, gB, 0.36 + nBroad * 0.22);
+             vec3 gColRaw = gA;
+             if (uDetailTier > 0.5) {
+               vec2 gUvB = wpRot * 0.088 + vec2(3.7, -2.1);
+               vec3 gB = texture2D(uGrassMap, gUvB).rgb;
+               gColRaw = mix(gA, gB, 0.36 + nBroad * 0.22);
+               vec2 gnA = texture2D(uGrassNorm, gUvA).xy * 2.0 - 1.0;
+               vec2 gnB = uDetailTier > 1.5 ? (texture2D(uGrassNorm, gUvB).xy * 2.0 - 1.0) : vec2(0.0);
+               gN = (gnA * 0.72 + gnB * 0.34) * 1.18;
+             }
 
              // Subtle meadow variety: dry golden patches, damp emerald hollows, dark humus root shadows
              vec3 dryTint = vec3(1.16, 1.06, 0.78);
@@ -480,11 +501,6 @@ export function createTerrain(textures) {
              // Mossy woodland humus floor modulation
              vec3 forestTint = mix(vec3(0.62, 0.74, 0.46), vec3(0.46, 0.40, 0.26), nMid * 0.6);
              gCol = mix(gCol, gColRaw * forestTint * 0.92, forestW * 0.68);
-
-             // Crisp blade & clover normal perturbation
-             vec2 gnA = texture2D(uGrassNorm, gUvA).xy * 2.0 - 1.0;
-             vec2 gnB = texture2D(uGrassNorm, gUvB).xy * 2.0 - 1.0;
-             gN = (gnA * 0.72 + gnB * 0.34) * 1.18;
              gRough = mix(0.95, 0.68, rootAO);
            }
 
@@ -495,10 +511,16 @@ export function createTerrain(textures) {
            float soilMask = max(roadW, shoreW);
            if (detailFade > 0.005 && soilMask > 0.005) {
              vec2 dUvA = wp * 0.30;
-             vec2 dUvB = wpRot * 0.095 + vec2(-1.8, 5.2);
              vec3 dA = texture2D(uDirtMap, dUvA).rgb;
-             vec3 dB = texture2D(uDirtMap, dUvB).rgb;
-             vec3 dRaw = mix(dA, dB, 0.35 + nBroad * 0.2);
+             vec3 dRaw = dA;
+             if (uDetailTier > 0.5) {
+               vec2 dUvB = wpRot * 0.095 + vec2(-1.8, 5.2);
+               vec3 dB = texture2D(uDirtMap, dUvB).rgb;
+               dRaw = mix(dA, dB, 0.35 + nBroad * 0.2);
+               vec2 dnA = texture2D(uDirtNorm, dUvA).xy * 2.0 - 1.0;
+               vec2 dnB = uDetailTier > 1.5 ? (texture2D(uDirtNorm, dUvB).xy * 2.0 - 1.0) : vec2(0.0);
+               dN = (dnA * 0.76 + dnB * 0.3) * 1.25;
+             }
 
              // Subtle pebble & wheel-rut shading
              float dLum = dot(dA, vec3(0.299, 0.587, 0.114));
@@ -509,10 +531,6 @@ export function createTerrain(textures) {
              float nearWater = smoothstep(uWaterLevel + 2.8, uWaterLevel - 0.6, vWorldPosT.y);
              float dampShore = max(shoreW * 0.65, nearWater);
              dCol = mix(dCol, dCol * vec3(0.46, 0.43, 0.39), dampShore * 0.72);
-
-             vec2 dnA = texture2D(uDirtNorm, dUvA).xy * 2.0 - 1.0;
-             vec2 dnB = texture2D(uDirtNorm, dUvB).xy * 2.0 - 1.0;
-             dN = (dnA * 0.76 + dnB * 0.3) * 1.25;
              dRough = mix(mix(0.95, 0.72, smoothstep(0.18, 0.34, dLum)), 0.24, dampShore * 0.85);
            }
 
@@ -528,7 +546,9 @@ export function createTerrain(textures) {
              // Subtle warm/weathered stone variation across plaza
              cCol = cRaw * mix(vec3(0.92, 0.90, 0.84), vec3(1.06, 1.02, 0.96), nMid);
              cCol = mix(cCol, cCol * vec3(0.68, 0.74, 0.60), mortarMask * 0.55);
-             cN = (texture2D(uCobbleNorm, cUv).xy * 2.0 - 1.0) * 1.38;
+             if (uDetailTier > 0.5) {
+               cN = (texture2D(uCobbleNorm, cUv).xy * 2.0 - 1.0) * 1.38;
+             }
              cRough = mix(0.64, 0.96, mortarMask);
            }
 
@@ -653,6 +673,27 @@ export function createTerrain(textures) {
     material: mat,
     geometry: geom,
     splatTex,
+    setQuality(q) {
+      if (q === 'ultra') {
+        uDetailTier.value = 2.0;
+        uDetailNear.value = 130.0;
+        uDetailFar.value = 285.0;
+        uRockNear.value = 340.0;
+        uRockFar.value = 640.0;
+      } else if (q === 'low') {
+        uDetailTier.value = 0.0;
+        uDetailNear.value = 55.0;
+        uDetailFar.value = 115.0;
+        uRockNear.value = 0.0;
+        uRockFar.value = 1.0;
+      } else {
+        uDetailTier.value = 1.0;
+        uDetailNear.value = 88.0;
+        uDetailFar.value = 175.0;
+        uRockNear.value = 220.0;
+        uRockFar.value = 430.0;
+      }
+    },
     setWetness(wetness) {
       uWetness.value = wetness;
       // Dielectrics stay non-metallic in real PBR; wetness drives roughness + puddles + darkening in shader!
